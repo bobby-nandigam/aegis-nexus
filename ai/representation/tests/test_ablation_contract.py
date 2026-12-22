@@ -43,5 +43,7 @@ def test_removing_the_encoder_actually_changes_the_representation():
     model = train_masked(vocab, train, _MODEL, seed=3)
     learned = NeuralEmbedder(model, vocab, _MODEL.max_len, "masked").embed(ev)
     ablated = BaselineEmbedder().fit(train).embed(ev)
-    # Different dimensionality and different content: the encoder is doing something.
-    assert learned.shape[1] == _MODEL.d_model != ablated.shape[1]
+    # mean ⊕ max pooling ⇒ 2*d_model, distinct from the baseline feature space:
+    # the encoder is doing something the ablation removes.
+    assert learned.shape[1] == 2 * _MODEL.d_model
+    assert learned.shape[1] != ablated.shape[1]

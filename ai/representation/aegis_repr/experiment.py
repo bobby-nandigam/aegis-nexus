@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from .config import ALL_FAMILIES, ExperimentConfig
 from .corpus import generate_corpus
-from .embed import BaselineEmbedder, NeuralEmbedder
+from .embed import BaselineEmbedder, CombinedEmbedder, NeuralEmbedder, SurpriseEmbedder
 from .evaluate import METRICS, aggregate, evaluate_embedding
 from .seeding import set_all_seeds
 from .segment import segment_corpus
@@ -17,7 +17,7 @@ from .split import split_family, split_temporal, train_families
 from .tokenize import Vocab
 from .train import train_contrastive, train_masked
 
-LEARNED_SYSTEMS = ("masked", "contrastive")
+LEARNED_SYSTEMS = ("masked", "contrastive", "masked_surprise", "masked_combined")
 ALL_SYSTEMS = ("baseline", *LEARNED_SYSTEMS)
 
 
@@ -49,6 +49,8 @@ def run_one_seed(seed: int, cfg: ExperimentConfig, log=print) -> dict:
     contrastive = train_contrastive(vocab, train_segs, cfg.model, seed)
     embedders["masked"] = NeuralEmbedder(masked, vocab, cfg.model.max_len, "masked")
     embedders["contrastive"] = NeuralEmbedder(contrastive, vocab, cfg.model.max_len, "contrastive")
+    embedders["masked_surprise"] = SurpriseEmbedder(masked, vocab, cfg.model.max_len).fit(train_segs)
+    embedders["masked_combined"] = CombinedEmbedder(masked, vocab, cfg.model.max_len).fit(train_segs)
 
     eval_labels = [s.label for s in eval_segs]
     results = {}

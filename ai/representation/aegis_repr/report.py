@@ -12,7 +12,9 @@ from .experiment import ALL_SYSTEMS, LEARNED_SYSTEMS
 
 _METRIC_LABEL = {"ari": "ARI", "nmi": "NMI", "purity": "Purity",
                  "precision_at_k": "P@k (macro)", "incident_precision_at_k": "P@k (incident)"}
-_SYS_LABEL = {"baseline": "Baseline (features)", "masked": "Masked-event", "contrastive": "Contrastive"}
+_SYS_LABEL = {"baseline": "Baseline (features)", "masked": "Masked-event (hidden)",
+              "contrastive": "Contrastive (hidden)", "masked_surprise": "Masked-surprise (recon-error)",
+              "masked_combined": "Masked-combined (hidden⊕surprise)"}
 
 
 def _fmt_ci(ci: dict) -> str:
@@ -83,8 +85,18 @@ def model_evaluation_md(primary: dict, temporal: dict | None) -> str:
         "- **Baseline (features):** standardized hand-crafted behavioural features"
         " (rates, latency/webhook statistics, error-code and method mix). Also the"
         " ablation-#1 system.",
-        "- **Masked-event:** compact Transformer, BERT-style masked-token objective.",
-        "- **Contrastive:** same encoder, NT-Xent over augmented views.",
+        "- **Masked-event (hidden):** compact Transformer, BERT-style masked-token"
+        " objective; embedding = mean⊕max of token hidden states.",
+        "- **Contrastive (hidden):** same encoder, NT-Xent over augmented views.",
+        "- **Masked-surprise (recon-error):** the masked model's own per-token"
+        " surprise (−log P under masking) summarized per segment — an AI-native,"
+        " anomaly-sensitive readout that uses the learned density, not ratios.",
+        "- **Masked-combined:** hidden embedding ⊕ surprise signature.",
+        "",
+        "The hidden/contrastive/surprise/combined readouts are the M2 Engine-1"
+        " redesign (anomaly-aware pooling + reconstruction-error features), after"
+        " the first run showed plain mean-pooled embeddings diluting the sparse"
+        " incident signal.",
         "",
         "Metrics (mean ± 95% CI across seeds): clustering **ARI/NMI/Purity** (KMeans,"
         " k = #true labels) and retrieval **P@k** (do a segment's nearest neighbours"
@@ -191,7 +203,7 @@ def ablation_study_md(primary: dict, temporal: dict | None) -> str:
 
 
 def _verdict(results: dict) -> str:
-    """A factual one-liner about whether any learned system beat baseline (CI>0)."""
+    """A factual verdict derived from the deltas (no hand-typed numbers)."""
     abl = results["ablation_vs_baseline"]
     wins = []
     for name in LEARNED_SYSTEMS:
@@ -201,6 +213,17 @@ def _verdict(results: dict) -> str:
                 wins.append(f"{_SYS_LABEL[name]}/{_METRIC_LABEL[m]}")
     if wins:
         return "**Finding:** learned representation shows a CI-positive gain on: " + ", ".join(wins) + "."
+
+    # No win: name the learned system that comes CLOSEST to the baseline on the
+    # headline incident-retrieval metric, so the gap's size is visible.
+    best, best_delta = None, None
+    for name in LEARNED_SYSTEMS:
+        d = abl[name]["incident_precision_at_k"]["mean"]
+        if d is not None and (best_delta is None or d > best_delta):
+            best, best_delta = name, d
+    closest = ""
+    if best is not None:
+        closest = (f" Closest learned readout on incident P@k: **{_SYS_LABEL[best]}**,"
+                   f" Δ={best_delta:+.3f} vs baseline.")
     return ("**Finding:** no learned system shows a CI-positive gain over the baseline"
-            " on this configuration — reported as-is (insufficient evidence that the"
-            " learned representation adds capability at this scale).")
+            " on this configuration — reported as-is." + closest)

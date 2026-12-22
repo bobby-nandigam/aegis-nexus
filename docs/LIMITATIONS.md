@@ -36,21 +36,25 @@ _Last updated: M2 (first learned representation model + classical baseline + abl
   sequence representation learning. Segments the M1 stream into
   `(merchant, time-window)` units; tokenizes behaviour only (type/status/error/
   method + latency & webhook-delay buckets), **never** entity ids.
-- Three systems compared head-to-head: hand-crafted-feature **baseline**, a
-  **masked-event** Transformer, and a **contrastive** encoder. Evaluated on
-  held-out incident families (primary) and a temporal holdout (secondary) with
-  clustering (ARI/NMI/purity) and retrieval (P@k) metrics, mean ± 95% CI over 3
-  seeds. Results: `docs/experiments/MODEL_EVALUATION.md`.
+- Systems compared head-to-head: hand-crafted-feature **baseline** vs four
+  learned readouts — masked-event (hidden mean⊕max), contrastive (hidden),
+  **masked-surprise** (the model's reconstruction-error signature), and
+  masked-combined (hidden ⊕ surprise). Evaluated on held-out incident families
+  (primary) and a temporal holdout (secondary) with clustering (ARI/NMI/purity)
+  and retrieval (P@k) metrics, mean ± 95% CI over 3 seeds. Results:
+  `docs/experiments/MODEL_EVALUATION.md`.
 - **Ablation #1** ("no learned representation" ≡ baseline) implemented and
   enforced in code (`tests/test_ablation_contract.py`). Result:
   `docs/experiments/ABLATION_STUDY.md`.
-- **Honest M2 finding:** on this synthetic data at this scale the hand-crafted
-  baseline **beats** both learned models (CI-negative ablation deltas); extra
-  training budget did not change it. Recorded as-is — it informs whether Engine 1
-  is redesigned before M3, and is **not** a validated claim that the learned
-  representation adds capability.
-- Tests: 19 Python unit/contract tests (tokenization, segmentation, features,
-  eval metrics, determinism, ablation contract).
+- **Honest M2 finding:** after an Engine-1 redesign (anomaly-aware pooling +
+  reconstruction-error representation), the learned-model **surprise** readout
+  nearly matches the baseline on incident retrieval (P@k Δ≈−0.07, overlapping
+  CIs) and far exceeds naive SSL embeddings — but **no** learned system shows a
+  CI-positive gain over the baseline, and all lag on clustering. Recorded as-is:
+  the learned density model carries real AI-native signal yet does not surpass
+  hand-crafted features at this scale. **Not** a validated capability claim.
+- Tests: 21 Python unit/contract tests (tokenization, segmentation, features,
+  eval metrics, determinism, surprise, ablation contract).
 
 ## NOT yet implemented (planned, by milestone)
 

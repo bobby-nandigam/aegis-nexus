@@ -15,19 +15,23 @@ Capability delta = learned metric − baseline metric, per seed, reported as mea
 
 | Learned system vs baseline | ARI | NMI | Purity | P@k (macro) | P@k (incident) |
 |---|---|---|---|---|---|
-| Masked-event − Baseline | -0.220 [-0.378, -0.062] | -0.249 [-0.437, -0.061] | -0.093 [-0.176, -0.010] | -0.340 [-0.435, -0.244] | -0.437 [-0.546, -0.327] |
-| Contrastive − Baseline | -0.216 [-0.389, -0.043] | -0.246 [-0.443, -0.050] | -0.093 [-0.176, -0.010] | -0.304 [-0.366, -0.242] | -0.391 [-0.481, -0.301] |
+| Masked-event (hidden) − Baseline | -0.218 [-0.371, -0.065] | -0.248 [-0.435, -0.061] | -0.093 [-0.176, -0.010] | -0.334 [-0.434, -0.233] | -0.431 [-0.567, -0.295] |
+| Contrastive (hidden) − Baseline | -0.225 [-0.379, -0.072] | -0.245 [-0.442, -0.048] | -0.093 [-0.176, -0.010] | -0.332 [-0.403, -0.261] | -0.425 [-0.538, -0.313] |
+| Masked-surprise (recon-error) − Baseline | -0.206 [-0.318, -0.094] | -0.178 [-0.308, -0.049] | -0.093 [-0.176, -0.010] | -0.056 [-0.077, -0.035] | -0.070 [-0.078, -0.061] |
+| Masked-combined (hidden⊕surprise) − Baseline | -0.217 [-0.384, -0.049] | -0.247 [-0.441, -0.052] | -0.093 [-0.176, -0.010] | -0.208 [-0.233, -0.183] | -0.276 [-0.301, -0.251] |
 
-**Finding:** no learned system shows a CI-positive gain over the baseline on this configuration — reported as-is (insufficient evidence that the learned representation adds capability at this scale).
+**Finding:** no learned system shows a CI-positive gain over the baseline on this configuration — reported as-is. Closest learned readout on incident P@k: **Masked-surprise (recon-error)**, Δ=-0.070 vs baseline.
 
 ### Temporal holdout (secondary)
 
 | Learned system vs baseline | ARI | NMI | Purity | P@k (macro) | P@k (incident) |
 |---|---|---|---|---|---|
-| Masked-event − Baseline | -0.042 [-0.068, -0.016] | -0.142 [-0.184, -0.100] | -0.049 [-0.061, -0.036] | -0.247 [-0.316, -0.178] | -0.282 [-0.362, -0.202] |
-| Contrastive − Baseline | -0.041 [-0.072, -0.009] | -0.142 [-0.185, -0.099] | -0.049 [-0.061, -0.036] | -0.236 [-0.289, -0.184] | -0.274 [-0.337, -0.210] |
+| Masked-event (hidden) − Baseline | -0.045 [-0.070, -0.019] | -0.143 [-0.181, -0.105] | -0.049 [-0.061, -0.036] | -0.246 [-0.314, -0.177] | -0.283 [-0.359, -0.206] |
+| Contrastive (hidden) − Baseline | -0.045 [-0.075, -0.016] | -0.141 [-0.180, -0.102] | -0.049 [-0.061, -0.036] | -0.239 [-0.306, -0.171] | -0.272 [-0.351, -0.192] |
+| Masked-surprise (recon-error) − Baseline | -0.033 [-0.059, -0.007] | -0.099 [-0.133, -0.065] | -0.049 [-0.061, -0.036] | -0.086 [-0.118, -0.055] | -0.097 [-0.135, -0.058] |
+| Masked-combined (hidden⊕surprise) − Baseline | -0.041 [-0.070, -0.011] | -0.141 [-0.185, -0.096] | -0.049 [-0.061, -0.036] | -0.184 [-0.224, -0.144] | -0.213 [-0.256, -0.169] |
 
-**Finding:** no learned system shows a CI-positive gain over the baseline on this configuration — reported as-is (insufficient evidence that the learned representation adds capability at this scale).
+**Finding:** no learned system shows a CI-positive gain over the baseline on this configuration — reported as-is. Closest learned readout on incident P@k: **Masked-surprise (recon-error)**, Δ=-0.097 vs baseline.
 
 ## Interpretation
 

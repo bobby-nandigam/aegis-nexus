@@ -9,8 +9,12 @@ _Last generated: 2026-12-22_
 Three systems embed `(merchant, time-window)` segments; we score how well the embeddings recover ground-truth incident structure **without having seen any labels during training**:
 
 - **Baseline (features):** standardized hand-crafted behavioural features (rates, latency/webhook statistics, error-code and method mix). Also the ablation-#1 system.
-- **Masked-event:** compact Transformer, BERT-style masked-token objective.
-- **Contrastive:** same encoder, NT-Xent over augmented views.
+- **Masked-event (hidden):** compact Transformer, BERT-style masked-token objective; embedding = mean⊕max of token hidden states.
+- **Contrastive (hidden):** same encoder, NT-Xent over augmented views.
+- **Masked-surprise (recon-error):** the masked model's own per-token surprise (−log P under masking) summarized per segment — an AI-native, anomaly-sensitive readout that uses the learned density, not ratios.
+- **Masked-combined:** hidden embedding ⊕ surprise signature.
+
+The hidden/contrastive/surprise/combined readouts are the M2 Engine-1 redesign (anomaly-aware pooling + reconstruction-error features), after the first run showed plain mean-pooled embeddings diluting the sparse incident signal.
 
 Metrics (mean ± 95% CI across seeds): clustering **ARI/NMI/Purity** (KMeans, k = #true labels) and retrieval **P@k** (do a segment's nearest neighbours share its incident label?). `insufficient` = too few / single-label held-out segments to score honestly.
 
@@ -35,8 +39,10 @@ Per-seed held-out set:
 | System | ARI | NMI | Purity | P@k (macro) | P@k (incident) |
 |---|---|---|---|---|---|
 | Baseline (features) | 0.221 [0.058, 0.383] | 0.251 [0.060, 0.443] | 0.761 [0.692, 0.831] | 0.698 [0.642, 0.753] | 0.630 [0.553, 0.706] |
-| Masked-event | 0.000 [-0.005, 0.006] | 0.003 [-0.002, 0.007] | 0.668 [0.654, 0.683] | 0.358 [0.315, 0.401] | 0.193 [0.156, 0.230] |
-| Contrastive | 0.005 [-0.009, 0.018] | 0.005 [-0.008, 0.018] | 0.668 [0.654, 0.683] | 0.394 [0.366, 0.421] | 0.239 [0.210, 0.267] |
+| Masked-event (hidden) | 0.002 [-0.007, 0.012] | 0.003 [-0.001, 0.007] | 0.668 [0.654, 0.683] | 0.364 [0.311, 0.417] | 0.199 [0.130, 0.267] |
+| Contrastive (hidden) | -0.005 [-0.026, 0.017] | 0.006 [-0.010, 0.023] | 0.668 [0.654, 0.683] | 0.366 [0.327, 0.404] | 0.204 [0.146, 0.262] |
+| Masked-surprise (recon-error) | 0.014 [-0.037, 0.065] | 0.073 [0.006, 0.141] | 0.668 [0.654, 0.683] | 0.642 [0.582, 0.701] | 0.560 [0.476, 0.643] |
+| Masked-combined (hidden⊕surprise) | 0.004 [-0.005, 0.012] | 0.005 [-0.010, 0.019] | 0.668 [0.654, 0.683] | 0.490 [0.438, 0.542] | 0.354 [0.294, 0.413] |
 
 ## Secondary split — temporal holdout
 
@@ -60,8 +66,10 @@ Per-seed held-out set:
 | System | ARI | NMI | Purity | P@k (macro) | P@k (incident) |
 |---|---|---|---|---|---|
 | Baseline (features) | 0.043 [0.016, 0.070] | 0.152 [0.115, 0.188] | 0.860 [0.859, 0.861] | 0.426 [0.381, 0.471] | 0.331 [0.278, 0.383] |
-| Masked-event | 0.001 [-0.004, 0.007] | 0.009 [0.003, 0.015] | 0.811 [0.798, 0.824] | 0.179 [0.155, 0.203] | 0.048 [0.021, 0.076] |
-| Contrastive | 0.002 [-0.007, 0.011] | 0.009 [0.003, 0.016] | 0.811 [0.798, 0.824] | 0.190 [0.178, 0.202] | 0.057 [0.040, 0.074] |
+| Masked-event (hidden) | -0.002 [-0.004, 0.001] | 0.009 [0.003, 0.015] | 0.811 [0.798, 0.824] | 0.181 [0.156, 0.205] | 0.048 [0.024, 0.072] |
+| Contrastive (hidden) | -0.002 [-0.009, 0.004] | 0.011 [0.008, 0.014] | 0.811 [0.798, 0.824] | 0.187 [0.155, 0.220] | 0.059 [0.021, 0.097] |
+| Masked-surprise (recon-error) | 0.010 [-0.001, 0.021] | 0.053 [0.033, 0.073] | 0.811 [0.798, 0.824] | 0.340 [0.322, 0.358] | 0.234 [0.215, 0.253] |
+| Masked-combined (hidden⊕surprise) | 0.003 [-0.001, 0.006] | 0.011 [0.000, 0.022] | 0.811 [0.798, 0.824] | 0.243 [0.231, 0.254] | 0.118 [0.100, 0.135] |
 
 ## Honesty notes
 

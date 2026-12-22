@@ -13,7 +13,9 @@ and `docs/experiments/ABLATION_STUDY.md` — generated from runs, never hand-typ
   latency and webhook-delay — and **never** entity ids (issuer/processor/
   dependency/merchant), so similarity reflects behaviour, not a shared-id lookup.
 - **Systems compared:** hand-crafted-feature **baseline** (= the ablation-#1
-  system) vs a **masked-event** Transformer vs a **contrastive** encoder.
+  system) vs four learned readouts of the SSL models: masked-event (hidden,
+  mean⊕max), contrastive (hidden), **masked-surprise** (the model's own
+  reconstruction-error signature), and masked-combined (hidden ⊕ surprise).
 - **Splits:** primary = held-out incident families (generalization to unseen
   incidents); secondary = temporal holdout.
 - **Metrics:** clustering ARI/NMI/purity + retrieval P@k (label-macro and
@@ -44,11 +46,21 @@ record is the two generated docs under `docs/experiments/`.
 
 ## M2 finding (summary)
 
-On this synthetic data, at this scale, the hand-crafted baseline **beats** both
-self-supervised models on the held-out-family generalization eval, and the
-ablation deltas are CI-negative. Increasing training budget (probed to 20 epochs
-/ d_model 96) did not change the conclusion. This is reported as-is: the incident
-signal is a sparse minority of events that mean-pooled SSL embeddings dilute,
-while the baseline's ratio features amplify it. Per the methodology, this is a
-finding that drives whether Engine 1 is redesigned before M3 — not something to
-hide behind a tuned-to-win number.
+First run: plain mean-pooled SSL embeddings lost badly to the baseline (incident
+P@k ≈ 0.20 vs 0.63) — the sparse incident signal was diluted by pooling while the
+baseline's ratio features amplified it. Increasing training budget (probed to 20
+epochs / d_model 96) did not help.
+
+Engine-1 redesign (this is what's in the code): anomaly-aware mean⊕max pooling
+and, crucially, a **reconstruction-error ("surprise") representation** derived
+from the masked model's own likelihood. The surprise readout closed almost the
+entire gap — incident P@k ≈ 0.56 vs the baseline's 0.63, Δ≈−0.07 with
+overlapping CIs — and dwarfed the naive hidden-state readouts. Naive
+concatenation of hidden ⊕ surprise *hurt* (high-dim hidden noise swamps the
+11-dim surprise signal).
+
+Honest conclusion: the learned density model demonstrably carries most of the
+baseline's discriminative power through its surprise signature (a genuinely
+AI-native signal), but on this synthetic data it does **not** exceed the
+hand-crafted baseline, and still lags on clustering (ARI/NMI). Reported as-is,
+no CI-positive gain — not tuned to manufacture a win.

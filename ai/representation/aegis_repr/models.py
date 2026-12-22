@@ -38,19 +38,28 @@ class EventEncoder(nn.Module):
         h = self.encoder(h, src_key_padding_mask=pad_mask)
         return self.norm(h)                                    # (B, L, d_model)
 
-    def embed(self, ids: torch.Tensor) -> torch.Tensor:
-        """Segment embedding = mean of event-token hidden states.
+    @property
+    def embed_dim(self) -> int:
+        return 2 * self.cfg.d_model  # mean ⊕ max
 
-        Mean-pooling (over real event positions, excluding PAD and the leading
-        [CLS]) summarizes behaviour far better than the [CLS] state, which the
-        masked-LM objective never trains as a target.
+    def embed(self, ids: torch.Tensor) -> torch.Tensor:
+        """Anomaly-aware segment embedding = mean ⊕ max of event-token states.
+
+        Over real event positions only (excluding PAD and the leading [CLS]).
+        Mean captures typical behaviour; max surfaces the most-extreme token per
+        dimension, so a sparse burst of anomalous events (a few high-latency or
+        failed tokens) is amplified instead of averaged away — the failure mode
+        that sank plain mean-pooling in the first M2 run.
         """
         h = self.forward(ids)                                  # (B, L, d_model)
-        keep = (ids != PAD) & (ids != CLS)                     # (B, L)
-        w = keep.unsqueeze(-1).to(h.dtype)
-        summed = (h * w).sum(dim=1)
+        keep = ((ids != PAD) & (ids != CLS)).unsqueeze(-1)     # (B, L, 1)
+        w = keep.to(h.dtype)
         count = w.sum(dim=1).clamp_min(1.0)
-        return summed / count                                  # (B, d_model)
+        mean = (h * w).sum(dim=1) / count
+        masked_h = h.masked_fill(~keep, float("-inf"))
+        mx = masked_h.max(dim=1).values
+        mx = torch.nan_to_num(mx, neginf=0.0)                  # empty → 0
+        return torch.cat([mean, mx], dim=-1)                   # (B, 2*d_model)
 
 
 class MaskedModel(nn.Module):
@@ -75,7 +84,7 @@ class ContrastiveModel(nn.Module):
         super().__init__()
         self.encoder = EventEncoder(vocab_size, cfg)
         self.proj = nn.Sequential(
-            nn.Linear(cfg.d_model, cfg.d_model), nn.GELU(),
+            nn.Linear(self.encoder.embed_dim, cfg.d_model), nn.GELU(),
             nn.Linear(cfg.d_model, cfg.proj_dim),
         )
 
