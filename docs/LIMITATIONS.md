@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M1 (event infrastructure + simulator)._
+_Last updated: M2 (first learned representation model + classical baseline + ablation #1)._
 
 ## Implemented right now
 
@@ -31,16 +31,38 @@ _Last updated: M1 (event infrastructure + simulator)._
 - Tests: Go unit (normalization/buckets) + Go integration (idempotency, tenant
   isolation, replay order) + Python (determinism, no-label-leakage, volume).
 
+**M2 — representation learning + classical baseline + ablation #1**
+- **`ai/representation`** (PyTorch CPU, Python 3.12): self-supervised event-
+  sequence representation learning. Segments the M1 stream into
+  `(merchant, time-window)` units; tokenizes behaviour only (type/status/error/
+  method + latency & webhook-delay buckets), **never** entity ids.
+- Three systems compared head-to-head: hand-crafted-feature **baseline**, a
+  **masked-event** Transformer, and a **contrastive** encoder. Evaluated on
+  held-out incident families (primary) and a temporal holdout (secondary) with
+  clustering (ARI/NMI/purity) and retrieval (P@k) metrics, mean ± 95% CI over 3
+  seeds. Results: `docs/experiments/MODEL_EVALUATION.md`.
+- **Ablation #1** ("no learned representation" ≡ baseline) implemented and
+  enforced in code (`tests/test_ablation_contract.py`). Result:
+  `docs/experiments/ABLATION_STUDY.md`.
+- **Honest M2 finding:** on this synthetic data at this scale the hand-crafted
+  baseline **beats** both learned models (CI-negative ablation deltas); extra
+  training budget did not change it. Recorded as-is — it informs whether Engine 1
+  is redesigned before M3, and is **not** a validated claim that the learned
+  representation adds capability.
+- Tests: 19 Python unit/contract tests (tokenization, segmentation, features,
+  eval metrics, determinism, ablation contract).
+
 ## NOT yet implemented (planned, by milestone)
 
-- **Any machine-learning code or trained model** — none exists. (M2+)
-- Representation learning, temporal graph, cross-merchant discovery. (M2–M3)
+- Temporal graph, cross-merchant discovery. (M3)
 - Autonomous investigation engine. (M4)
 - World model, counterfactual decision intelligence. (M5)
 - Episodic memory and continuous learning. (M6)
 - Policy engine enforcement and (simulated) execution. (M5)
 - Frontend. (M7)
-- Any benchmark, evaluation, or ablation **result**. (M2+)
+- Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
+- Evaluation/ablation results for engines 2–6 (temporal graph, investigation,
+  world model, decision, memory). (M3–M6; Engine 1's exist as of M2.)
 - Razorpay integration. (designed for; implemented when a milestone needs it)
 
 ## Standing honesty constraints
