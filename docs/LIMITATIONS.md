@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M2 (first learned representation model + classical baseline + ablation #1)._
+_Last updated: M3 (temporal-graph intelligence + cross-merchant discovery + ablation #2)._
 
 ## Implemented right now
 
@@ -56,17 +56,40 @@ _Last updated: M2 (first learned representation model + classical baseline + abl
 - Tests: 21 Python unit/contract tests (tokenization, segmentation, features,
   eval metrics, determinism, surprise, ablation contract).
 
+**M3 — temporal-graph intelligence + cross-merchant discovery + ablation #2**
+- **`ai/temporal_graph`** (PyTorch CPU, Python 3.12; reuses M2 for anomaly
+  scoring). Per `(merchant, window)` behavioural-shift signatures → a temporal
+  co-anomaly graph (edges = same-window + similar-signature) → a compact GCN
+  trained unsupervised with Deep Graph Infomax (**hand-rolled, no
+  PyTorch-Geometric**, per ADR 0002). Operates on pseudonymous per-merchant
+  signals only — never routing ids.
+- Task posed by **M3-local** scenarios (M1 sim unchanged): systemic (coherent
+  subset = shared), coincidental storm (co-timed, diverse signatures = not
+  shared; the false-correlation trap), isolated. Systems: `local` (count),
+  `correlation` (non-graph), `graph_raw` (signature; ablation-#2 system),
+  `graph_gnn` (full). Metrics: shared-incident P/R/F1, group Jaccard,
+  false-correlation rate; mean ± 95% CI over 5 seeds.
+- **Ablation #2** ("remove learned graph representation" = graph_raw) in code.
+  Results: `docs/experiments/CROSS_MERCHANT_EVALUATION.md`.
+- **Honest M3 finding:** the cross-merchant **graph** meets the deliverable —
+  it rejects coincidental storms (false-corr ≈0.30) where count/correlation
+  cannot (≈0.90–1.0), F1 ≈0.71 vs 0.44–0.60. But the **learned GNN is NOT
+  justified**: `graph_gnn` is CI-worse than `graph_raw` on precision. The
+  structured signature graph provides the capability; the GNN does not add to
+  it. **Not** a validated claim that the learned graph representation helps.
+- Tests: 11 Python tests (corpus/anomaly, graph/GNN determinism, detection,
+  evaluation).
+
 ## NOT yet implemented (planned, by milestone)
 
-- Temporal graph, cross-merchant discovery. (M3)
 - Autonomous investigation engine. (M4)
 - World model, counterfactual decision intelligence. (M5)
 - Episodic memory and continuous learning. (M6)
 - Policy engine enforcement and (simulated) execution. (M5)
 - Frontend. (M7)
 - Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
-- Evaluation/ablation results for engines 2–6 (temporal graph, investigation,
-  world model, decision, memory). (M3–M6; Engine 1's exist as of M2.)
+- Evaluation/ablation results for engines 4–6 (investigation, world model,
+  decision, memory). (M4–M6; Engine 1's exist as of M2, Engines 2–3 as of M3.)
 - Razorpay integration. (designed for; implemented when a milestone needs it)
 
 ## Standing honesty constraints
