@@ -1,0 +1,51 @@
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Go
+/bin/
+*.exe
+*.test
+*.out
+vendor/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env.venv/
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ML artifacts (large / reproducible — not committed; tracked via manifests)
+*.pt
+*.ckpt
+*.onnx
+data/
+datasets/
+runs/
+mlruns/
+wandb/
+artifacts/
+*.parquet
+*.duckdb
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.next/
+*.tsbuildinfo
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

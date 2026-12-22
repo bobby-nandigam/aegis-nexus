@@ -1,0 +1,66 @@
+# Development Roadmap — AEGIS Nexus
+
+Milestone-driven. Work **stops after each milestone for review**. Each milestone
+ends with a report: what was implemented, files changed, tests run and their
+pass/fail results, experiments completed with measured numbers, and remaining
+limitations. The repo stays runnable throughout; no milestone is "done" with
+fabricated results.
+
+## M0 — Foundations *(in progress)*
+
+Repo skeleton, canonical event schema, product spec, system architecture,
+security + tenant-isolation model, experimental methodology, risk log, ADRs.
+**No ML code.** Deliverable: a reviewable design foundation + a runnable empty
+skeleton. **Review gate before any building.**
+
+## M1 — Event infrastructure + simulator
+
+Seeded synthetic payment network (100 merchants; **100k events first**,
+generator parameterised to scale to 1M). Configurable incident scenarios with
+hidden labels kept out of inference. Go ingestion with idempotency + tenant
+boundaries; normalization to the canonical schema; Postgres store + replay.
+JSON Schema in `schemas/events/`. Tests (unit + tenant-isolation + replay).
+Writes DATASET_SPECIFICATION.md and API_SPECIFICATION.md.
+**Deliverable:** working payment event infrastructure.
+
+## M2 — First learned intelligence model
+
+Classical baseline + one self-supervised representation model. Generalization
+eval on held-out incident families; ablation #1. Writes MODEL_EVALUATION.md and
+starts ABLATION_STUDY.md. **Deliverable:** a model that learns payment behaviour
+from event sequences, with measured comparison to the baseline.
+
+## M3 — Temporal graph intelligence
+
+Temporal relationships; learned graph representations; shared-incident detection
+vs merchant-local models; false-correlation evaluation; tenant/privacy
+boundaries enforced on cross-merchant signals. **Deliverable:** demonstrable
+cross-merchant incident discovery.
+
+## M4 — Autonomous investigation
+
+Typed investigation states, competing hypotheses, read-only evidence tools,
+iterative revision, confidence calibration, contradiction detection,
+"insufficient evidence" path, investigation reports. **Deliverable:** an AI
+investigator for unfamiliar incidents, grounded in real evidence.
+
+## M5 — World model + decision intelligence
+
+Predictive future-state model; counterfactual/uplift intervention estimation;
+policy-bounded **simulated** execution; outcome tracking. **Deliverable:** a
+system that learns which interventions improve outcomes.
+
+## M6 — Memory + continuous learning
+
+Episodic incident store, retrieval, verified-outcome learning, human-correction
+intake, contamination guards, model rollback. **Deliverable:** measurable
+improvement over repeated incidents.
+
+## M7 — Product interface + validation
+
+Enterprise frontend (network console, investigation workspace, network graph,
+prediction + decision interfaces, merchant portal, memory view); full benchmark
+suite; systematic ablation studies; security + tenant-isolation + failure tests;
+throughput/latency benchmarks. Writes BENCHMARK_RESULTS.md, DEPLOYMENT.md,
+finalizes LIMITATIONS.md. **Deliverable:** a reproducible, demonstrable product
+with an end-to-end scenario using actual model outputs.
