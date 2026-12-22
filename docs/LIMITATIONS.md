@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M3 (temporal-graph intelligence + cross-merchant discovery + ablation #2)._
+_Last updated: M4 (autonomous investigation + ablation #3)._
 
 ## Implemented right now
 
@@ -80,16 +80,35 @@ _Last updated: M3 (temporal-graph intelligence + cross-merchant discovery + abla
 - Tests: 11 Python tests (corpus/anomaly, graph/GNN determinism, detection,
   evaluation).
 
+**M4 — autonomous investigation + ablation #3**
+- **`ai/investigation`** (Python 3.12, **no torch** — the reasoner is symbolic/
+  probabilistic; reuses M2/M3). A focused 4-D behavioural signature (fail-rate,
+  latency, webhook-delay, webhook-drop) feeds read-only evidence tools (breadth,
+  coherent-community, signature agreement, dominant effect, onset synchrony).
+- **Pluggable reasoner** (`reasoner.Reasoner`): `StructuredReasoner` (iterative
+  evidence gathering, competing hypotheses, explicit contradiction rule,
+  confidence, "insufficient evidence" path) is implemented; an LLM reasoner can
+  be dropped behind the same interface and the best chosen in production.
+- Compared vs a trained single-pass baseline and vs **ablation #3** (hypothesis
+  engine removed → breadth-only). Metrics: root-cause accuracy, storm
+  false-conclusion rate, evidence-grounding, abstention, calibration (ECE);
+  mean ± 95% CI over 5 seeds. Results: `docs/experiments/INVESTIGATION_EVALUATION.md`.
+- **Honest M4 finding (first clear AI-native win):** ablation #3 is CI-clear
+  positive — removing the hypothesis engine measurably hurts (accuracy +0.35,
+  false-conclusion −0.50). The structured engine also beats the single-pass
+  baseline (accuracy 0.63 vs 0.50; false-conclusion 0.00 vs 0.20; ECE 0.19 vs
+  0.27), is 100% evidence-grounded, and never blames a shared cause on a storm.
+- Tests: 8 Python tests (evidence, reasoners, evaluation).
+
 ## NOT yet implemented (planned, by milestone)
 
-- Autonomous investigation engine. (M4)
 - World model, counterfactual decision intelligence. (M5)
 - Episodic memory and continuous learning. (M6)
 - Policy engine enforcement and (simulated) execution. (M5)
 - Frontend. (M7)
 - Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
-- Evaluation/ablation results for engines 4–6 (investigation, world model,
-  decision, memory). (M4–M6; Engine 1's exist as of M2, Engines 2–3 as of M3.)
+- Evaluation/ablation results for engines 5–6 (world model, decision, memory).
+  (M5–M6; Engine 1 exists as of M2, Engines 2–3 as of M3, Engine 4 as of M4.)
 - Razorpay integration. (designed for; implemented when a milestone needs it)
 
 ## Standing honesty constraints

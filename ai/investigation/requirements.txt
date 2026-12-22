@@ -1,0 +1,5 @@
+# M4 investigation deps. No torch — the structured reasoner is symbolic/probabilistic.
+# Install: uv venv --python 3.12 .venv && VIRTUAL_ENV=.venv uv pip install -r requirements.txt
+numpy>=2,<3
+scikit-learn>=1.4
+networkx>=3
