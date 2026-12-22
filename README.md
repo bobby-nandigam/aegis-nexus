@@ -13,12 +13,15 @@ analytics dashboard, or an LLM wrapper over payment APIs. The intelligence is
 learned and agentic; the safety, accounting, authorization and execution layers
 are deterministic — and the two are kept strictly separate.
 
-> **Status: M0 — Foundations (in progress).**
-> This repository currently contains the architecture, schemas, security and
-> privacy model, experimental methodology, and roadmap. **No machine-learning
-> code has been written yet.** See [docs/LIMITATIONS.md](docs/LIMITATIONS.md)
-> for an honest, continuously-updated account of what exists versus what is
-> planned. Nothing here is described as implemented until it is.
+> **Status: M1 — Event infrastructure + simulator (complete).**
+> A seeded, deterministic payment simulator, a Go ingestion service
+> (normalizing, idempotent, tenant-scoped), Postgres storage, and replay — all
+> tested end-to-end (100k events verified; scales to 1M). **No machine-learning
+> code has been written yet** — that begins in M2. See
+> [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the honest,
+> continuously-updated account of what exists versus what is planned, and
+> [scripts/run_m1_demo.sh](scripts/run_m1_demo.sh) to reproduce the M1 run.
+> Nothing here is described as implemented until it is.
 
 ## The problem
 
@@ -64,10 +67,10 @@ status of each document. Start with
 
 ## Roadmap
 
-Milestone-driven; work stops for review after each milestone. Current target
-after M0 is **M1 — event infrastructure + a seeded synthetic payment network
-(100k events, scalable to 1M)**. Full plan:
-[docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+Milestone-driven; work stops for review after each milestone. M0 (foundations)
+and M1 (event infrastructure + simulator) are complete. Next is **M2 — the first
+learned representation model plus a classical baseline and the first ablation**.
+Full plan: [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
 
 ## License
 

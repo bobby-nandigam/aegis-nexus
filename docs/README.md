@@ -22,12 +22,17 @@ results. See [LIMITATIONS.md](LIMITATIONS.md) for the authoritative status.
 | [decisions/0001-modular-monolith.md](decisions/0001-modular-monolith.md) | ADR: modular monolith over microservices. |
 | [decisions/0002-technology-stack.md](decisions/0002-technology-stack.md) | ADR: initial stack and deferred infrastructure. |
 
+## Written in M1 (event infrastructure + simulator)
+
+| Document | Purpose |
+| --- | --- |
+| [DATASET_SPECIFICATION.md](DATASET_SPECIFICATION.md) | The seeded simulator, event format, scenarios, and measured reference run. |
+| [API_SPECIFICATION.md](API_SPECIFICATION.md) | Ingest + tenant-scoped read endpoints and the replay CLI. |
+
 ## Pending (written when the work exists)
 
 | Document | Written in |
 | --- | --- |
-| DATASET_SPECIFICATION.md | M1 (after the simulator exists) |
-| API_SPECIFICATION.md | M1 (after ingestion/API surface exists) |
 | MODEL_EVALUATION.md | M2 (after first trained model) |
 | ABLATION_STUDY.md | M2 onward (grows per engine) |
 | BENCHMARK_RESULTS.md | M7 (after the benchmark suite runs) |

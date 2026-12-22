@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegis-nexus/schemas/events/canonical_event.schema.json",
+  "title": "CanonicalEvent",
+  "description": "The privacy-minimized payment event stored and modelled. No exact amount (bucketed), no credentials, no PII. This is the ONLY event shape downstream AI consumes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_id", "tenant_id", "merchant_id", "event_type", "payment_method", "amount_bucket", "currency", "status", "occurred_at", "ingested_at", "retry_count", "seq"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1},
+    "tenant_id": {"type": "string", "minLength": 1},
+    "merchant_id": {"type": "string", "minLength": 1},
+    "event_type": {"type": "string", "enum": ["payment.initiated", "payment.authorized", "payment.captured", "payment.failed", "payment.expired", "refund.created", "settlement.posted", "webhook.received"]},
+    "payment_method": {"type": "string", "enum": ["upi", "card", "netbanking", "wallet"]},
+    "issuer_id": {"type": "string"},
+    "processor_id": {"type": "string"},
+    "amount_bucket": {"type": "string", "enum": ["lt_100", "100_500", "500_2k", "2k_10k", "10k_50k", "gte_50k", "invalid"]},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+    "status": {"type": "string", "enum": ["INITIATED", "AUTHORIZED", "CAPTURED", "SETTLED", "FAILED", "EXPIRED", "REFUNDED"]},
+    "prev_status": {"type": "string", "enum": ["INITIATED", "AUTHORIZED", "CAPTURED", "SETTLED", "FAILED", "EXPIRED", "REFUNDED"]},
+    "occurred_at": {"type": "string", "format": "date-time"},
+    "ingested_at": {"type": "string", "format": "date-time"},
+    "processing_latency_ms": {"type": "integer", "minimum": 0},
+    "retry_count": {"type": "integer", "minimum": 0},
+    "error_code": {"type": "string"},
+    "webhook_delay_ms": {"type": "integer", "minimum": 0},
+    "dependency_hint": {"type": "string"},
+    "seq": {"type": "integer"}
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aegis-nexus/schemas/events/raw_event.schema.json",
+  "title": "RawEvent",
+  "description": "Provider-shaped payment event accepted at the ingest boundary. Contains only infrastructure-behavioural fields: NO credentials, NO PII, NO incident labels. Normalization converts this into CanonicalEvent (exact amount is bucketed; unlisted fields are dropped).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "tenant", "merchant", "type", "method", "currency", "status", "ts", "seq"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1, "description": "Globally unique event id; idempotency key."},
+    "tenant": {"type": "string", "minLength": 1},
+    "merchant": {"type": "string", "minLength": 1, "description": "Pseudonymous merchant id."},
+    "type": {"type": "string", "enum": ["payment.initiated", "payment.authorized", "payment.captured", "payment.failed", "payment.expired", "refund.created", "settlement.posted", "webhook.received"]},
+    "method": {"type": "string", "enum": ["upi", "card", "netbanking", "wallet"]},
+    "issuer": {"type": "string", "description": "Pseudonymous issuing-bank id."},
+    "processor": {"type": "string", "description": "Pseudonymous processor id."},
+    "amount_minor": {"type": "integer", "minimum": 0, "description": "Exact amount in minor units; bucketed on normalization, never stored exactly."},
+    "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+    "status": {"type": "string", "enum": ["INITIATED", "AUTHORIZED", "CAPTURED", "SETTLED", "FAILED", "EXPIRED", "REFUNDED"]},
+    "prev_status": {"type": "string", "enum": ["INITIATED", "AUTHORIZED", "CAPTURED", "SETTLED", "FAILED", "EXPIRED", "REFUNDED"]},
+    "ts": {"type": "string", "format": "date-time", "description": "Event time at source (RFC3339 UTC)."},
+    "seq": {"type": "integer", "description": "Per-merchant ordering within the window."},
+    "retry": {"type": "integer", "minimum": 0},
+    "error": {"type": "string", "description": "Normalized, non-PII failure reason."},
+    "dependency": {"type": "string", "description": "Pseudonymous upstream dependency hint."},
+    "latency_ms": {"type": "integer", "minimum": 0},
+    "webhook_delay_ms": {"type": "integer", "minimum": 0}
+  }
+}

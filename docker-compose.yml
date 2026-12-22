@@ -1,0 +1,40 @@
+# Local infrastructure for AEGIS Nexus M1.
+#
+# This is the portable alternative to a host Postgres: `docker compose up -d`
+# gives you Postgres (and Redis, reserved for later milestones) on the ports the
+# .env.example DATABASE_URL/REDIS_URL expect. The Go service and Python simulator
+# run on the host against these.
+#
+# Nothing here is required if you already run Postgres locally — see DATASET_SPECIFICATION.md.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: aegis
+      POSTGRES_PASSWORD: aegis
+      POSTGRES_DB: aegis
+    ports:
+      - "5432:5432"
+    volumes:
+      - aegis_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aegis -d aegis"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Reserved for later milestones (rate limiting, feature/ephemeral cache).
+  # Not used by M1; kept here so the local stack matches .env.example.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  aegis_pg:

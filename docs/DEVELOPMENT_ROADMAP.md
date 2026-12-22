@@ -6,14 +6,14 @@ pass/fail results, experiments completed with measured numbers, and remaining
 limitations. The repo stays runnable throughout; no milestone is "done" with
 fabricated results.
 
-## M0 — Foundations *(in progress)*
+## M0 — Foundations *(complete)*
 
 Repo skeleton, canonical event schema, product spec, system architecture,
 security + tenant-isolation model, experimental methodology, risk log, ADRs.
 **No ML code.** Deliverable: a reviewable design foundation + a runnable empty
 skeleton. **Review gate before any building.**
 
-## M1 — Event infrastructure + simulator
+## M1 — Event infrastructure + simulator *(complete)*
 
 Seeded synthetic payment network (100 merchants; **100k events first**,
 generator parameterised to scale to 1M). Configurable incident scenarios with
