@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M6 (episodic memory + continuous learning + ablation #6)._
+_Last updated: M7 (product interface + validation; all milestones complete)._
 
 ## Implemented right now
 
@@ -172,15 +172,45 @@ _Last updated: M6 (episodic memory + continuous learning + ablation #6)._
 - Tests: 9 Python tests (ablation-#6 contract, store guard/correction/retrieval/
   rollback, stream determinism + recurrence, experiment smoke).
 
-## NOT yet implemented (planned, by milestone)
+**M7 — product interface + validation**
+- **`experiments/validation`** (`aegis_validation`; a superset venv so one process
+  imports and runs all five engines). Three harnesses, all producing real numbers:
+  - **End-to-end scenario** (`e2e.py`) — one incident driven through every engine,
+    recording each engine's ACTUAL output (representation → cross-merchant graph →
+    investigation → forecast + decision → memory). The walk-through incident is
+    chosen by signal strength (broadest, most signature-coherent systemic case),
+    never by whether an engine gets it right. Result: `docs/experiments/E2E_SCENARIO.md`
+    + `frontend/public/data/validation_report.json`.
+  - **Cross-engine benchmark + systematic ablation summary** (`benchmark.py`) —
+    re-runs each engine's own experiment and collects the real ablation #1–#6
+    deltas with CI-based verdicts. Result: `docs/experiments/BENCHMARK_RESULTS.md`.
+  - **Performance** (`perf.py`) — measured on this machine: simulator event-gen
+    throughput, investigation latency, world-model training time, memory-retrieval
+    latency. (Go ingestion throughput remains the M1 DB-backed figure, cited not
+    re-run.)
+- **React/TS enterprise console** (`frontend/`, Vite + React 18 + TS, ADR 0002):
+  six views (Network Console, Investigation, Network Graph, Prediction & Decision,
+  Memory, Benchmarks) rendering the exported **real** outputs — no fabricated data,
+  no live backend. Type-checks strict; builds to a static bundle.
+- **`docs/DEPLOYMENT.md`** generated; honest about what is simulated vs real.
+- **Honest M7 finding:** of the six AI-removal ablations, the CI-clear wins are
+  **#3** (autonomous investigation, Δacc +0.53), **#4** (learned world model over no
+  model, Δrmse −0.22) and **#5** (adaptive decision over a fixed policy, Δacc +0.39).
+  **#1** (representation) is CI-*worse* than the hand-crafted baseline (Δ −0.07);
+  **#2** (learned graph vs the structured-signature graph, directionally worse) and
+  **#6** (episodic memory, directionally positive) are **not CI-clear** at 5 seeds —
+  all reported exactly as measured, never inflated.
+- Tests: 4 Python tests (all-engines import, numpy sanitizer, verdict logic, perf
+  probe); the console is verified by a strict type-check + production build.
+
+## NOT yet implemented (planned / out of scope)
 
 - Integration of the learned engines with the real Go execution/policy services —
-  M5's execution/outcome tracking and M6's store are in-simulation only. (M7)
-- Frontend. (M7)
-- Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
-- Systematic cross-engine benchmark suite + end-to-end scenario with live model
-  outputs. (M7)
-- Razorpay integration. (designed for; implemented when a milestone needs it)
+  M5's execution/outcome tracking and M6's store are **in-simulation only**; the
+  console renders exported outputs, not a live backend.
+- Razorpay (or any real payment-processor) integration. (designed for; not wired)
+- Deferred infrastructure (Kafka/Redpanda, ClickHouse, Prometheus/Grafana) —
+  introduced only when a concrete production need justifies it (ADR-gated).
 
 ## Standing honesty constraints
 

@@ -49,3 +49,7 @@ frontend/.next/
 .idea/
 .vscode/
 *.swp
+
+# Exception: the console's exported real engine outputs (small, demo data) IS committed.
+!frontend/public/data/
+!frontend/public/data/*.json

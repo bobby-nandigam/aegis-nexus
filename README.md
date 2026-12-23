@@ -67,15 +67,19 @@ status of each document. Start with
 
 ## Roadmap
 
-Milestone-driven; work stops for review after each milestone. **M0–M6 are
-complete**: foundations; event infrastructure + simulator; representation
-learning (Engine 1); temporal-graph cross-merchant discovery (Engines 2–3);
-autonomous investigation (Engine 4); the world model + counterfactual decision
-intelligence (Engines 5–6); and episodic memory + continuous learning (Engine 7),
-each with its AI-removal ablation (#1–#6). Next is **M7 — product interface +
-validation** (frontend, benchmark suite, end-to-end scenario). The authoritative
-implemented-vs-planned ledger is [docs/LIMITATIONS.md](docs/LIMITATIONS.md); full
-plan: [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+Milestone-driven; work stopped for review after each milestone. **All milestones
+M0–M7 are complete**: foundations; event infrastructure + simulator;
+representation learning (Engine 1); temporal-graph cross-merchant discovery
+(Engines 2–3); autonomous investigation (Engine 4); the world model +
+counterfactual decision intelligence (Engines 5–6); episodic memory + continuous
+learning (Engine 7); and the product interface + validation (a React/TS console
+over an end-to-end scenario, a cross-engine benchmark, and the systematic
+AI-removal ablations #1–#6). Of the six ablations, three are CI-clear wins (#3
+investigation, #4 world model, #5 decision); the rest are reported as measured,
+not inflated. The authoritative implemented-vs-planned ledger is
+[docs/LIMITATIONS.md](docs/LIMITATIONS.md); results live in
+[docs/experiments/](docs/experiments/); full plan:
+[docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
 
 ## License
 

@@ -1,0 +1,10 @@
+# M7 validation deps: the SUPERSET so a single process can import and run all
+# five engines (M2/M3/M5 use CPU torch; M4/M6 are torch-free).
+# Install: uv venv --python 3.12 .venv && \
+#   VIRTUAL_ENV=.venv uv pip install -r requirements.txt \
+#     --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+numpy>=2,<3
+scipy>=1.11
+scikit-learn>=1.4
+networkx>=3

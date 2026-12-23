@@ -1,0 +1,273 @@
+{
+  "e2e": {
+    "seed": 1,
+    "scenario": "systemic_webhook",
+    "engine2_representation": {
+      "total_merchants": 50,
+      "anomalous_merchants": 8,
+      "breadth": 0.16,
+      "note": "M2 behavioural signatures flag anomalous (merchant, window) cells; no entity ids are used."
+    },
+    "engine3_cross_merchant": {
+      "largest_community": 3,
+      "signature_agreement": 0.498,
+      "ground_truth_shared_merchants": 16,
+      "detected_coherent_merchants": 8,
+      "jaccard_vs_truth": 0.263,
+      "verdict": "one shared incident",
+      "note": "M3's signature-coherent graph separates a real shared cause from a coincidental storm."
+    },
+    "engine4_investigation": {
+      "ground_truth": "systemic_webhook",
+      "hypothesis": "systemic_webhook",
+      "correct": true,
+      "confidence": 0.627,
+      "abstained": false,
+      "reasoning": [
+        "breadth=0.16, community=3, agreement=0.50",
+        "broad + coherent signatures \u21d2 systemic; dominant effect sets kind"
+      ],
+      "contradictions": [],
+      "evidence": [
+        {
+          "name": "breadth",
+          "value": 0.16,
+          "citation": "8/50 merchants anomalous (0.16)"
+        },
+        {
+          "name": "community",
+          "value": 3.0,
+          "citation": "largest signature-coherent community = 3 merchants (0.38 of 8 anomalous)"
+        },
+        {
+          "name": "agreement",
+          "value": 0.498,
+          "citation": "mean pairwise signature cosine = 0.50 across anomalous merchants"
+        },
+        {
+          "name": "dominant_effect",
+          "value": 2.0,
+          "citation": "dominant shift = webhook (mean effect magnitudes: latency=2.10, failrate=2.53, webhook=4.50)"
+        }
+      ]
+    },
+    "engine5_forecast": {
+      "example": "merchant under rising stress (highest held-out next-window failure)",
+      "actual_fail_rate": 0.1,
+      "ar_lite_pred_fail_rate": 0.067,
+      "gru_pred_fail_rate": 0.055,
+      "gru_80pct_interval": [
+        0.0,
+        0.181
+      ],
+      "test_pairs": 1445,
+      "note": "World-model forecast of the next window's failure rate, with the GRU's per-input 80% prediction interval. De-standardized to a fraction."
+    },
+    "engine6_decision": {
+      "incident_kind": "shared_dependency_failure",
+      "estimated_uplift": {
+        "none": 0.0,
+        "retry_backoff": -0.023,
+        "reroute": 0.037,
+        "throttle": -0.033,
+        "failover": 0.066
+      },
+      "true_uplift": {
+        "none": 0.0,
+        "retry_backoff": 0.013,
+        "reroute": 0.116,
+        "throttle": 0.0,
+        "failover": 0.168
+      },
+      "recommended": "failover",
+      "executed_after_policy": "failover",
+      "policy_note": "recommended",
+      "oracle_best": "failover",
+      "recommended_matches_oracle": true,
+      "note": "Counterfactual uplift per action (held-out true effect shown for comparison only); the deterministic policy layer bounds execution."
+    },
+    "engine7_memory": {
+      "query_true_kind": "systemic_webhook",
+      "store_usable_episodes": 18,
+      "retrieved_neighbours": [
+        {
+          "kind": "systemic_failrate",
+          "distance": 1.922
+        },
+        {
+          "kind": "systemic_failrate",
+          "distance": 1.948
+        },
+        {
+          "kind": "systemic_failrate",
+          "distance": 2.203
+        },
+        {
+          "kind": "systemic_webhook",
+          "distance": 2.211
+        },
+        {
+          "kind": "merchant_regression",
+          "distance": 2.291
+        }
+      ],
+      "memory_vote": "systemic_failrate",
+      "vote_confidence": 0.6,
+      "vote_matches_truth": false,
+      "note": "Only verified outcomes are retrievable (contamination guard); the vote recalls prior experience of a similar incident."
+    }
+  },
+  "perf": {
+    "simulator": {
+      "events": 100002,
+      "seconds": 0.345,
+      "events_per_s": 289564
+    },
+    "investigation": {
+      "cases": 5,
+      "seconds": 0.169,
+      "ms_per_case": 33.8
+    },
+    "world_model": {
+      "train_pairs": 2040,
+      "fit_seconds": 1.33,
+      "inference_ms_for_testset": 1.0
+    },
+    "memory": {
+      "store_size": 400,
+      "queries": 500,
+      "us_per_query": 344.7
+    }
+  },
+  "benchmark": {
+    "quick": false,
+    "rows": [
+      {
+        "engine": "M2 representation",
+        "ablation": "#1 no learned representation",
+        "comparison": "masked_surprise \u2212 baseline",
+        "metric": "incident_precision_at_k",
+        "lower_better": false,
+        "delta": {
+          "mean": -0.069672200242156,
+          "ci_low": -0.07795127539866131,
+          "ci_high": -0.061393125085650674,
+          "n": 3,
+          "values": [
+            -0.07310344827586213,
+            -0.06644750359564411,
+            -0.06946564885496176
+          ]
+        },
+        "verdict": "CI-worse"
+      },
+      {
+        "engine": "M3 temporal graph",
+        "ablation": "#2 no learned graph (GNN\u2192raw)",
+        "comparison": "graph_gnn \u2212 graph_raw",
+        "metric": "precision",
+        "lower_better": false,
+        "delta": {
+          "mean": -0.41269841269841273,
+          "ci_low": -0.9493769491761768,
+          "ci_high": 0.12398012377935136,
+          "n": 3,
+          "values": [
+            -0.5714285714285714,
+            -0.5,
+            -0.16666666666666663
+          ]
+        },
+        "verdict": "not CI-clear"
+      },
+      {
+        "engine": "M4 investigation",
+        "ablation": "#3 no hypothesis engine",
+        "comparison": "structured \u2212 breadth-only",
+        "metric": "accuracy",
+        "lower_better": false,
+        "delta": {
+          "mean": 0.525,
+          "ci_low": 0.39514367078955404,
+          "ci_high": 0.654856329210446,
+          "n": 5,
+          "values": [
+            0.5,
+            0.625,
+            0.625,
+            0.5,
+            0.375
+          ]
+        },
+        "verdict": "CI-clear win"
+      },
+      {
+        "engine": "M5 world model",
+        "ablation": "#4 no world model",
+        "comparison": "gru \u2212 persistence",
+        "metric": "rmse",
+        "lower_better": true,
+        "delta": {
+          "mean": -0.21844240883538238,
+          "ci_low": -0.23197086758252441,
+          "ci_high": -0.20491395008824034,
+          "n": 5,
+          "values": [
+            -0.21746524500192665,
+            -0.22600961969869382,
+            -0.2093527309878238,
+            -0.20682992626233632,
+            -0.23255452222613127
+          ]
+        },
+        "verdict": "CI-clear win"
+      },
+      {
+        "engine": "M5 decision",
+        "ablation": "#5 no adaptive decision model",
+        "comparison": "dr_learner \u2212 fixed",
+        "metric": "decision_accuracy",
+        "lower_better": false,
+        "delta": {
+          "mean": 0.39342752683998283,
+          "ci_low": 0.33998241591513734,
+          "ci_high": 0.44687263776482833,
+          "n": 5,
+          "values": [
+            0.3205849268841394,
+            0.4344444444444444,
+            0.40685224839400425,
+            0.40866510538641687,
+            0.396590909090909
+          ]
+        },
+        "verdict": "CI-clear win"
+      },
+      {
+        "engine": "M6 memory",
+        "ablation": "#6 no episodic memory",
+        "comparison": "memory \u2212 memoryless",
+        "metric": "late_accuracy",
+        "lower_better": false,
+        "delta": {
+          "mean": 0.08235294117647056,
+          "ci_low": -0.01563923900698093,
+          "ci_high": 0.18034512135992203,
+          "n": 5,
+          "values": [
+            0.0,
+            0.17647058823529405,
+            0.11764705882352933,
+            0.11764705882352944,
+            0.0
+          ]
+        },
+        "verdict": "not CI-clear"
+      }
+    ],
+    "summary": {
+      "ablations": 6,
+      "ci_clear_wins": 3
+    }
+  }
+}

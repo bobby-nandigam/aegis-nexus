@@ -68,11 +68,20 @@ warm-store accuracy (~0.74 vs ~0.66) and is never worse on any seed, but the
 5-seed gain is consistent-not-CI-clear; rollback cleanly recovers from an
 injected contamination burst.
 
-## M7 — Product interface + validation
+## M7 — Product interface + validation *(complete)*
 
 Enterprise frontend (network console, investigation workspace, network graph,
 prediction + decision interfaces, merchant portal, memory view); full benchmark
 suite; systematic ablation studies; security + tenant-isolation + failure tests;
 throughput/latency benchmarks. Writes BENCHMARK_RESULTS.md, DEPLOYMENT.md,
 finalizes LIMITATIONS.md. **Deliverable:** a reproducible, demonstrable product
-with an end-to-end scenario using actual model outputs.
+with an end-to-end scenario using actual model outputs. Shipped as
+`experiments/validation` (`aegis_validation`: one superset venv runs all five
+engines — e2e scenario, cross-engine ablation #1–#6 benchmark, measured
+performance) and a React/TS console (`frontend/`) that renders the real exported
+outputs. Results: `E2E_SCENARIO.md`, `BENCHMARK_RESULTS.md`, `DEPLOYMENT.md`.
+Honest finding: 3 of 6 ablations are CI-clear wins (#3 investigation, #4 world
+model, #5 decision); #1 is CI-worse than the baseline, and #2 and #6 are not
+CI-clear — reported as measured.
+
+**All milestones (M0–M7) are complete.**
