@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M4 (autonomous investigation + ablation #3)._
+_Last updated: M5 (world model + counterfactual decision intelligence + ablations #4 and #5)._
 
 ## Implemented right now
 
@@ -100,15 +100,57 @@ _Last updated: M4 (autonomous investigation + ablation #3)._
   0.27), is 100% evidence-grounded, and never blames a shared cause on a storm.
 - Tests: 8 Python tests (evidence, reasoners, evaluation).
 
+**M5 — world model + counterfactual decision intelligence + ablations #4, #5**
+- **`ai/world_model`** (`aegis_world`; PyTorch CPU + scikit-learn, Python 3.12;
+  reuses M2 features and the frozen M1 simulator). One package for both engines;
+  `ai/causal_inference` and `ai/decision_intelligence` carry pointer READMEs to it.
+- **Engine 5 — learned predictive world model** (`forecast.py`, `world_eval.py`).
+  Per-merchant next-window forecasting of four behavioural channels on a strict
+  temporal holdout, through clean + incident regime shifts. Systems: persistence
+  (= ablation #4), moving average, AR-lite (ridge), and a compact **GRU** with a
+  Gaussian-NLL head giving per-input **calibrated prediction intervals**.
+  Metrics: RMSE, MAE, interval coverage, interval width; mean ± 95% CI over 5
+  seeds. **Ablation #4** (remove the world model → persistence) enforced in code.
+- **Honest M5 Engine-5 finding:** the GRU is **CI-better than the no-model
+  ablation** (persistence) on RMSE (−0.22) and MAE (−0.14) with CI-sharper
+  intervals at matched coverage — a real capability. It does **not** beat the
+  classical AR-lite baseline on point error (CIs overlap); its distinct value is
+  the calibrated per-input interval. Results: `docs/experiments/WORLD_MODEL_EVALUATION.md`.
+- **Engine 6 — counterfactual decision intelligence** (`intervention_sim.py`,
+  `causal.py`, `policy.py`, `decision_eval.py`). Episodes are genuinely
+  incident-affected `(merchant, window)` cells from M1; covariates are real M2
+  signatures. Treatment effects, a **confounded** logging policy (severity →
+  aggressive action), **failed interventions** (80% success) and **delayed
+  (censored) outcomes** come from a documented DGP whose true effects are held
+  out of estimation (scoring only); confounding is through an **observed**
+  covariate (correctable — no claim about hidden confounding). Systems: naive
+  correlate, S-/T-learner, DR-learner (doubly-robust; nominal full system),
+  fixed policy (= ablation #5), random policy. A **deterministic** policy layer
+  (safety allowlist, min-uplift gate, opt-in rate limit) bounds the learned
+  engine's recommendations and performs **simulated execution with outcome
+  tracking**. Metrics: PEHE, sign-error, decision accuracy, policy value/regret;
+  mean ± 95% CI over 5 seeds. **Ablation #5** (remove the adaptive model → fixed
+  policy) enforced in code.
+- **Honest M5 Engine-6 finding:** acting on learned effects **CI-beats** the
+  non-learning fixed policy (decision-accuracy +0.39, policy value +0.04, regret
+  −0.04) — learning from outcomes earns its place. Covariate-adjusted uplift
+  (S-/T-learner, PEHE ~0.04) CI-beats the naive "recovered-after-we-acted"
+  correlate (0.078) and decides better (~0.97 vs 0.82). The **doubly-robust
+  layer does not** beat the simpler S-/T-learners at this scale — the capability
+  is the covariate adjustment, not the DR machinery (same shape as M2/M3).
+  Results: `docs/experiments/DECISION_EVALUATION.md`.
+- Tests: 16 Python tests (ablation contracts #4/#5, DGP determinism/positivity/
+  confounding, forecasting, estimators + policy bounds, experiment smoke).
+
 ## NOT yet implemented (planned, by milestone)
 
-- World model, counterfactual decision intelligence. (M5)
 - Episodic memory and continuous learning. (M6)
-- Policy engine enforcement and (simulated) execution. (M5)
+- Integration of the (simulated) execution layer with the real Go execution/
+  policy services — M5's execution and outcome tracking are in-simulation only. (M6–M7)
 - Frontend. (M7)
 - Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
-- Evaluation/ablation results for engines 5–6 (world model, decision, memory).
-  (M5–M6; Engine 1 exists as of M2, Engines 2–3 as of M3, Engine 4 as of M4.)
+- Evaluation/ablation results for Engine 7 (episodic memory). (M6; Engine 1 as
+  of M2, Engines 2–3 as of M3, Engine 4 as of M4, Engines 5–6 as of M5.)
 - Razorpay integration. (designed for; implemented when a milestone needs it)
 
 ## Standing honesty constraints

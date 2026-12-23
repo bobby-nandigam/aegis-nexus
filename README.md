@@ -67,10 +67,14 @@ status of each document. Start with
 
 ## Roadmap
 
-Milestone-driven; work stops for review after each milestone. M0 (foundations)
-and M1 (event infrastructure + simulator) are complete. Next is **M2 — the first
-learned representation model plus a classical baseline and the first ablation**.
-Full plan: [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+Milestone-driven; work stops for review after each milestone. **M0–M5 are
+complete**: foundations; event infrastructure + simulator; representation
+learning (Engine 1); temporal-graph cross-merchant discovery (Engines 2–3);
+autonomous investigation (Engine 4); and the world model + counterfactual
+decision intelligence (Engines 5–6), each with its AI-removal ablation. Next is
+**M6 — episodic memory + continuous learning**. The authoritative implemented-
+vs-planned ledger is [docs/LIMITATIONS.md](docs/LIMITATIONS.md); full plan:
+[docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
 
 ## License
 

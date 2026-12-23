@@ -1,0 +1,325 @@
+"""Render WORLD_MODEL_EVALUATION.md (Engine 5) and DECISION_EVALUATION.md
+(Engine 6) from recorded M5 results. No hand-typed numbers.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+
+from . import causal, forecast
+from .config import ACTIONS
+from .decision_eval import METRICS as D_METRICS
+from .world_eval import METRICS as W_METRICS
+
+# ---- shared formatting -----------------------------------------------------
+
+def _fmt(ci: dict) -> str:
+    if ci is None or ci["mean"] is None:
+        return "—"
+    if ci.get("ci_low") is None:
+        return f"{ci['mean']:.3f} (n={ci['n']})"
+    return f"{ci['mean']:.3f} [{ci['ci_low']:.3f}, {ci['ci_high']:.3f}]"
+
+
+def _ci_sign(ci: dict, lower_better: bool) -> int:
+    """+1 if CI-clearly an improvement, -1 if CI-clearly worse, 0 otherwise."""
+    if ci is None or ci["mean"] is None or ci.get("ci_low") is None:
+        return 0
+    if lower_better:
+        return 1 if ci["ci_high"] < 0 else (-1 if ci["ci_low"] > 0 else 0)
+    return 1 if ci["ci_low"] > 0 else (-1 if ci["ci_high"] < 0 else 0)
+
+
+# ---- Engine 5 : world model ------------------------------------------------
+
+_W_SYS = {"persistence": "Persistence [ablation #4]", "moving_average": "Moving average",
+          "ar_lite": "AR-lite (ridge)", "seq_gru": "GRU world model (full)"}
+_W_MET = {"rmse": "RMSE ↓", "mae": "MAE ↓", "coverage": "PI coverage", "sharpness": "PI width ↓"}
+_W_LOWER = {"rmse", "mae", "sharpness"}
+
+
+def _w_table(e5: dict) -> str:
+    agg = e5["aggregates"]
+    rows = ["| System | " + " | ".join(_W_MET[m] for m in W_METRICS) + " |",
+            "|" + "---|" * (len(W_METRICS) + 1)]
+    for s in forecast.SYSTEMS:
+        rows.append(f"| {_W_SYS[s]} | " + " | ".join(_fmt(agg[s][m]) for m in W_METRICS) + " |")
+    return "\n".join(rows)
+
+
+def _ci_cmp(a: dict, b: dict, lower_better: bool) -> int:
+    """Compare two aggregates by non-overlapping CIs: +1 if a is CI-better than b."""
+    if a is None or b is None or a["mean"] is None or b["mean"] is None:
+        return 0
+    if a.get("ci_low") is None or b.get("ci_low") is None:
+        return 0
+    if lower_better:
+        return 1 if a["ci_high"] < b["ci_low"] else (-1 if a["ci_low"] > b["ci_high"] else 0)
+    return 1 if a["ci_low"] > b["ci_high"] else (-1 if a["ci_high"] < b["ci_low"] else 0)
+
+
+def _w_verdict(e5: dict, nominal: float) -> list[str]:
+    agg = e5["aggregates"]
+    abl = e5["ablation_seqgru_vs_persistence"]   # seq_gru − persistence
+    err = [_W_MET[m] for m in ("rmse", "mae") if _ci_sign(abl[m], lower_better=True) > 0]
+    worse = [_W_MET[m] for m in ("rmse", "mae") if _ci_sign(abl[m], lower_better=True) < 0]
+    cov = agg["seq_gru"]["coverage"]["mean"]
+    cov_txt = (f" Its learned intervals cover {cov:.2f} of held-out points against a"
+               f" {nominal:.2f} nominal target." if cov is not None else "")
+    out = []
+    if err:
+        out.append("**Finding (ablation #4):** removing the learned world model measurably"
+                   f" hurts forecast accuracy — the GRU is CI-better than persistence on"
+                   f" {', '.join(err)}.{cov_txt}")
+    elif worse:
+        out.append("**Finding (ablation #4):** the learned world model is CI-*worse* than"
+                   f" persistence on {', '.join(worse)} at this scale — reported as-is."
+                   f"{cov_txt}")
+    else:
+        out.append("**Finding (ablation #4):** no CI-clear point-accuracy difference between"
+                   f" the GRU and persistence at this scale.{cov_txt}")
+
+    # Honest comparison to the strong classical baseline (AR-lite).
+    pt = _ci_cmp(agg["seq_gru"]["rmse"], agg["ar_lite"]["rmse"], lower_better=True)
+    sh = _ci_cmp(agg["seq_gru"]["sharpness"], agg["ar_lite"]["sharpness"], lower_better=True)
+    if pt == 0:
+        msg = ("**vs. the classical baseline:** the GRU does *not* beat AR-lite on point"
+               " error (CIs overlap) — consistent with earlier engines (learned ≈ classical"
+               " on data of this scale).")
+        if sh > 0:
+            msg += (" Its distinct contribution is a per-input calibrated interval that is"
+                    " CI-*sharper* than AR-lite's at comparable coverage — uncertainty"
+                    " neither baseline produces natively.")
+        out.append(msg)
+    elif pt > 0:
+        out.append("**vs. the classical baseline:** the GRU is CI-better than AR-lite on"
+                   " point error — the learned world model adds accuracy here.")
+    else:
+        out.append("**vs. the classical baseline:** AR-lite is CI-better than the GRU on"
+                   " point error at this scale — reported as-is.")
+    return out
+
+
+def world_model_md(results: dict) -> str:
+    today = _dt.date.today().isoformat()
+    cfg = results["config"]; fc = cfg["forecast"]; e5 = results["engine5_world_model"]
+    lines = [
+        "# World-Model Evaluation — AEGIS Nexus",
+        "",
+        "Engine 5 (learned predictive world model). Measured M5 results, generated by"
+        " `aegis_world.report` from recorded runs — do not edit by hand. Methodology:"
+        " `EXPERIMENTAL_METHODOLOGY.md`.",
+        "",
+        f"_Last generated: {today}_",
+        "",
+        "## Task",
+        "",
+        "For each merchant, predict the **next window's** four behavioural channels"
+        f" ({', '.join('`'+c+'`' for c in forecast.CHANNELS)}) from the previous"
+        f" {fc['context']} windows. Data is the frozen M1 simulator — clean runs plus"
+        " incident runs, so the series contain genuine regime shifts the model must"
+        " forecast through. A strict **temporal holdout** trains on the first"
+        f" {fc['train_frac']:.0%} of each series' window range and tests on the rest."
+        " All channels are standardized (scaler fit on the train region only), so"
+        " errors are comparable across channels and intervals are well defined.",
+        "",
+        "Systems: **Persistence** (next = last; also the ablation-#4 system),"
+        " **Moving average**, **AR-lite** (per-channel ridge on the flattened"
+        " context), and the **GRU world model** (predicts a mean *and* a variance per"
+        " channel via Gaussian NLL → per-input prediction intervals).",
+        "",
+        "## Setup",
+        "",
+        f"- Seeds: {cfg['seeds']}  ·  context: {fc['context']} windows  ·  "
+        f"window: {fc['window_minutes']} min  ·  merchants: {fc['merchants']}.",
+        f"- Runs/seed: {fc['runs_per_seed']} (alternating clean / incident:"
+        f" {', '.join(fc['incident_scenarios'])}).",
+        f"- GRU: hidden={fc['hidden']}, epochs={fc['epochs']}, lr={fc['lr']};"
+        f" nominal PI coverage {fc['pi_coverage']:.0%}.",
+        "- Train/test forecast-pair counts are logged to stdout at run time.",
+        "",
+        "## Results (mean ± 95% CI across seeds)",
+        "",
+        _w_table(e5),
+        "",
+        "## Ablation #4 — remove the learned world model (→ persistence)",
+        "",
+        "Delta = GRU world model − Persistence, per metric, per seed. For `RMSE`,"
+        " `MAE` and `PI width` a *negative* delta is the improvement.",
+        "",
+        "| GRU − Persistence | " + " | ".join(_W_MET[m] for m in W_METRICS) + " |",
+        "|" + "---|" * (len(W_METRICS) + 1),
+        "| delta | " + " | ".join(_fmt(e5["ablation_seqgru_vs_persistence"][m]) for m in W_METRICS) + " |",
+        "",
+        *[line for v in _w_verdict(e5, fc["pi_coverage"]) for line in (v, "")],
+        "## Honesty notes",
+        "",
+        "- Reproduce: `python -m aegis_world.cli --write-docs` from `ai/world_model`.",
+        "- The forecaster never sees incident labels or the future; the temporal"
+        " holdout guarantees test windows follow the training window range.",
+        "- Non-GRU systems are given empirical residual intervals (fit on train) so"
+        " coverage is defined for all; only the GRU's interval is per-input learned.",
+        "- Small multi-seed samples → wide t-CIs; read ends past a metric's natural"
+        " range as 'near the bound, high variance'.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# ---- Engine 6 : decision intelligence --------------------------------------
+
+_D_SYS = {"naive": "Naive correlate", "s_learner": "S-learner", "t_learner": "T-learner",
+          "dr_learner": "DR-learner (full)", "fixed": "Fixed policy [ablation #5]",
+          "random": "Random policy"}
+_D_MET = {"pehe": "PEHE ↓", "sign_error_rate": "Sign-err ↓", "decision_accuracy": "Decision-acc",
+          "policy_value": "Policy value ↑", "policy_regret": "Regret ↓"}
+_D_LOWER = {"pehe", "sign_error_rate", "policy_regret"}
+
+
+def _d_table(e6: dict) -> str:
+    agg = e6["aggregates"]
+    rows = ["| System | " + " | ".join(_D_MET[m] for m in D_METRICS) + " |",
+            "|" + "---|" * (len(D_METRICS) + 1)]
+    for s in causal.SYSTEMS:
+        rows.append(f"| {_D_SYS[s]} | " + " | ".join(_fmt(agg[s][m]) for m in D_METRICS) + " |")
+    ref = e6["reference"]
+    rows.append(f"| _ref: never act_ | — | — | — | {_fmt(ref['none_value'])} | — |")
+    rows.append(f"| _ref: oracle_ | — | — | — | {_fmt(ref['oracle_value'])} | — |")
+    return "\n".join(rows)
+
+
+def _d_verdict(e6: dict) -> list[str]:
+    out = []
+    abl = e6["ablation_dr_vs_fixed"]           # dr_learner − fixed
+    gains = [_D_MET[m] for m in D_METRICS
+             if _ci_sign(abl[m], lower_better=(m in _D_LOWER)) > 0]
+    losses = [_D_MET[m] for m in D_METRICS
+              if _ci_sign(abl[m], lower_better=(m in _D_LOWER)) < 0]
+    if gains:
+        out.append("**Finding (ablation #5):** removing the adaptive decision model (→ a"
+                   " fixed policy that never learns from outcomes) measurably hurts — the"
+                   f" DR-learner is CI-better on {', '.join(gains)}. Learning the"
+                   " incremental effect of actions from outcomes contributes real"
+                   " capability.")
+    elif losses:
+        out.append("**Finding (ablation #5):** the DR-learner is CI-*worse* than the fixed"
+                   f" policy on {', '.join(losses)} at this scale — reported as-is.")
+    else:
+        out.append("**Finding (ablation #5):** no CI-clear difference between the DR-learner"
+                   " and the fixed policy on this data — reported as-is.")
+
+    # Covariate adjustment vs the naive correlate (best adjusted learner by PEHE CI).
+    agg = e6["aggregates"]
+    adjusted = ("s_learner", "t_learner", "dr_learner")
+    beats_naive = [a for a in adjusted
+                   if _ci_cmp(agg[a]["pehe"], agg["naive"]["pehe"], lower_better=True) > 0]
+    if beats_naive:
+        best = min(beats_naive, key=lambda a: agg[a]["pehe"]["mean"])
+        npehe, bpehe = agg["naive"]["pehe"]["mean"], agg[best]["pehe"]["mean"]
+        nacc, bacc = agg["naive"]["decision_accuracy"]["mean"], agg[best]["decision_accuracy"]["mean"]
+        out.append("**Counterfactual vs. correlation:** adjusting for the confounded logging"
+                   f" policy ({_D_SYS[best]}) estimates effects CI-better than the naive"
+                   f" 'recovered-after-we-acted' correlate (PEHE {bpehe:.3f} vs {npehe:.3f})"
+                   f" and decides better ({bacc:.2f} vs {nacc:.2f} accuracy). A payment"
+                   " succeeding after an action is never, by itself, treated as proof the"
+                   " action caused it.")
+    else:
+        out.append("**Counterfactual vs. correlation:** no CI-clear PEHE gap between the"
+                   " adjusted learners and the naive correlate on this data — the logged"
+                   " policy's confounding is mild here. Reported as-is.")
+
+    # Honest note on the doubly-robust layer (the nominal 'full' system).
+    dr_vs_st = [a for a in ("s_learner", "t_learner")
+                if _ci_cmp(agg[a]["pehe"], agg["dr_learner"]["pehe"], lower_better=True) > 0]
+    if dr_vs_st:
+        out.append("**On the doubly-robust layer:** the simpler outcome-model learners"
+                   f" ({', '.join(_D_SYS[a] for a in dr_vs_st)}) are CI-better than the"
+                   " DR-learner on PEHE at this scale — the doubly-robust machinery adds"
+                   " variance without a payoff here. The capability comes from covariate"
+                   " adjustment, not from the DR layer — the same pattern M2/M3 found, where"
+                   " extra learned structure did not beat the simpler system.")
+    return out
+
+
+def decision_md(results: dict) -> str:
+    today = _dt.date.today().isoformat()
+    cfg = results["config"]; iv = cfg["intervention"]; pol = cfg["policy"]; e6 = results["engine6_decision"]
+    lines = [
+        "# Decision Evaluation — AEGIS Nexus",
+        "",
+        "Engine 6 (counterfactual decision intelligence). Measured M5 results, generated"
+        " by `aegis_world.report` from recorded runs — do not edit by hand. Methodology:"
+        " `EXPERIMENTAL_METHODOLOGY.md`.",
+        "",
+        f"_Last generated: {today}_",
+        "",
+        "## Task & data-generating process",
+        "",
+        "Each **episode** is one genuinely incident-affected `(merchant, window)` from"
+        " the frozen M1 simulator; its observable context is the M2 behavioural"
+        " signature plus the incident kind. The decision engine must estimate the"
+        " *incremental* effect of each policy-bounded action"
+        f" ({', '.join('`'+a+'`' for a in ACTIONS)}) and choose one.",
+        "",
+        "Effects, the logging policy and outcomes come from an explicit DGP"
+        " (`intervention_sim.py`), and the true effects are **held out** of estimation"
+        " (scoring only):",
+        "",
+        "- **Known effects.** Each action helps only the incident kinds it addresses"
+        " (e.g. `failover`/`reroute` help a shared-dependency outage; *nothing*"
+        " infrastructural fixes an issuer outage), scaled by severity.",
+        "- **Confounded logging.** Severe incidents are steered toward aggressive"
+        " actions *and* recover less on their own — so the naive observational"
+        " contrast is biased. The confounder (severity) is in the context, so the bias"
+        " is correctable; no claim is made about hidden confounding.",
+        "- **Failed interventions & delayed outcomes.** An applied action works only"
+        f" {iv['action_success_p']:.0%} of the time; {iv['censor_frac']:.0%} of outcomes"
+        " are censored (unobserved at the horizon) and dropped from training.",
+        "",
+        "Systems: **Naive correlate** (mean outcome by logged action, no adjustment),"
+        " **S-/T-learner** (outcome-model uplift), **DR-learner** (doubly-robust:"
+        " propensity + outcome model — the full system), **Fixed policy** (always one"
+        " action; ablation #5 — no learning from outcomes) and **Random policy**.",
+        "",
+        "## Setup",
+        "",
+        f"- Seeds: {cfg['seeds']}  ·  episodes from {iv['episodes_per_seed']} incident"
+        f" runs/seed over kinds: {', '.join(iv['scenarios'])}.",
+        f"- Split: stratified by kind, {iv['test_frac']:.0%} held out for scoring.",
+        f"- Policy layer: min-uplift gate {pol['min_uplift']}, per-kind safety allowlist,"
+        f" opt-in aggressive rate limit ({pol['max_aggressive_per_window']}/window).",
+        "",
+        "## Results (mean ± 95% CI across seeds)",
+        "",
+        _d_table(e6),
+        "",
+        "`Policy value` is the simulated outcome under policy-bounded execution; compare"
+        " it to the _never act_ and _oracle_ reference rows. `Regret` = oracle − achieved.",
+        "",
+        "## Ablation #5 — remove the adaptive decision model (→ fixed policy)",
+        "",
+        "Delta = DR-learner − Fixed policy, per metric, per seed. For `PEHE`, `Sign-err`"
+        " and `Regret` a *negative* delta is the improvement.",
+        "",
+        "| DR − Fixed | " + " | ".join(_D_MET[m] for m in D_METRICS) + " |",
+        "|" + "---|" * (len(D_METRICS) + 1),
+        "| delta | " + " | ".join(_fmt(e6["ablation_dr_vs_fixed"][m]) for m in D_METRICS) + " |",
+        "",
+    ]
+    for v in _d_verdict(e6):
+        lines += [v, ""]
+    lines += [
+        "## Honesty notes",
+        "",
+        "- Reproduce: `python -m aegis_world.cli --write-docs` from `ai/world_model`.",
+        "- Estimators see only (context, logged action, observed outcome); true effects"
+        " and logging propensities are never provided to them.",
+        "- The learned engine only *proposes*; a deterministic policy layer (allowlist,"
+        " min-uplift gate, rate limit) decides what executes. Execution is simulated and"
+        " every outcome is tracked against the do-nothing counterfactual.",
+        "- `PEHE`/`Sign-err` are reported only for systems that estimate an effect"
+        " (naive, S/T/DR); the fixed and random policies do not estimate effects.",
+        "- Small multi-seed samples → wide t-CIs; read ends past a metric's natural"
+        " range as 'near the bound, high variance'.",
+        "",
+    ]
+    return "\n".join(lines)

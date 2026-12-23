@@ -1,0 +1,9 @@
+# M5 world-model + decision deps. CPU-only torch (Engine 5's GRU); sklearn for
+# Engine 6's outcome/propensity models.
+# Install: uv venv --python 3.12 .venv && \
+#   VIRTUAL_ENV=.venv uv pip install -r requirements.txt \
+#     --extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0
+numpy>=2,<3
+scipy>=1.11
+scikit-learn>=1.4

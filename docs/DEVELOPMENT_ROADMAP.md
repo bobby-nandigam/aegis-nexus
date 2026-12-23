@@ -44,11 +44,17 @@ iterative revision, confidence calibration, contradiction detection,
 "insufficient evidence" path, investigation reports. **Deliverable:** an AI
 investigator for unfamiliar incidents, grounded in real evidence.
 
-## M5 — World model + decision intelligence
+## M5 — World model + decision intelligence *(complete)*
 
 Predictive future-state model; counterfactual/uplift intervention estimation;
 policy-bounded **simulated** execution; outcome tracking. **Deliverable:** a
-system that learns which interventions improve outcomes.
+system that learns which interventions improve outcomes. Shipped as
+`ai/world_model` (`aegis_world`): Engine 5 GRU world model with calibrated
+intervals (ablation #4) and Engine 6 counterfactual decision intelligence over a
+confounded interventional DGP with a deterministic policy/execution layer
+(ablation #5). Evaluations: `WORLD_MODEL_EVALUATION.md`, `DECISION_EVALUATION.md`.
+Both ablations are CI-clear positive; honest finding that neither the GRU over
+AR-lite nor the DR-learner over the S-/T-learners is justified at this scale.
 
 ## M6 — Memory + continuous learning
 
