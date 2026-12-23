@@ -56,11 +56,17 @@ confounded interventional DGP with a deterministic policy/execution layer
 Both ablations are CI-clear positive; honest finding that neither the GRU over
 AR-lite nor the DR-learner over the S-/T-learners is justified at this scale.
 
-## M6 — Memory + continuous learning
+## M6 — Memory + continuous learning *(complete)*
 
 Episodic incident store, retrieval, verified-outcome learning, human-correction
 intake, contamination guards, model rollback. **Deliverable:** measurable
-improvement over repeated incidents.
+improvement over repeated incidents. Shipped as `ai/memory` (`aegis_memory`): a
+retrieval-augmented investigator over a recurring-incident stream (ablation #6),
+with a verified-only contamination guard, human corrections and versioned
+rollback. Evaluation: `MEMORY_EVALUATION.md`. Honest finding: memory lifts
+warm-store accuracy (~0.74 vs ~0.66) and is never worse on any seed, but the
+5-seed gain is consistent-not-CI-clear; rollback cleanly recovers from an
+injected contamination burst.
 
 ## M7 — Product interface + validation
 

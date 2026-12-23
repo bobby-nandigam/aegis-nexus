@@ -4,7 +4,7 @@ This is the authoritative ledger of what exists versus what is planned. It is
 updated every milestone. If something is not listed as implemented here, it is
 **not** implemented, regardless of how any other document reads.
 
-_Last updated: M5 (world model + counterfactual decision intelligence + ablations #4 and #5)._
+_Last updated: M6 (episodic memory + continuous learning + ablation #6)._
 
 ## Implemented right now
 
@@ -142,15 +142,44 @@ _Last updated: M5 (world model + counterfactual decision intelligence + ablation
 - Tests: 16 Python tests (ablation contracts #4/#5, DGP determinism/positivity/
   confounding, forecasting, estimators + policy bounds, experiment smoke).
 
+**M6 — episodic memory + continuous learning + ablation #6**
+- **`ai/memory`** (`aegis_memory`; Python 3.12, **no torch** — nearest-neighbour
+  retrieval over M4's evidence vector; reuses M4/M3/M2 + the frozen M1 sim).
+- **Engine 7** (`stream.py`, `features.py`, `store.py`, `augmented.py`,
+  `evaluate.py`). A stream of recurring incidents (M3 systemic / storm / isolated)
+  arrives in shuffled order; each is verified with prob 0.7 and, only then, written
+  to an **episodic store** as a usable label. The retrieval key is M4's 5-D
+  evidence vector; a neighbour is usable only if verified or human-corrected.
+- **Memory-augmented investigator** vs **memoryless M4** (= ablation #6).
+  Arbitration is conservative: precedent resolves abstentions and overturns the
+  engine only when strong (close neighbour, high-agreement weighted vote, ≥ the
+  engine's confidence); a confident grounded conclusion is never overridden on
+  weak memory. Pure kNN recall is deliberately not used (measured less reliable
+  than the engine on storms). Metrics: overall/early/late accuracy, learning
+  gain, abstention and memory-use rates; mean ± 95% CI over 5 seeds.
+- **Safety, built in and demonstrated:** contamination guard (unverified agent
+  conclusions never become usable labels — enforced in `store.py`, verified in
+  tests; a careless store that trusts them shows no accuracy gain here), human
+  corrections (override stored labels), and **versioned rollback** (a
+  contamination burst dropping held-out retrieval accuracy ~0.78→0.68 is detected
+  and rolled back to the pre-burst snapshot, restored exactly, in the seeds where
+  the drop crosses the trigger).
+- **Honest M6 finding:** memory improves late-stream (warm) accuracy to ~0.74 vs
+  the memoryless ~0.66 (+0.082) and overall accuracy +0.044, and is **never worse**
+  on any seed — but at 5 seeds the CIs include zero, so the gain is **consistent
+  but not CI-clear** (same shape as M2/M3). Results:
+  `docs/experiments/MEMORY_EVALUATION.md`.
+- Tests: 9 Python tests (ablation-#6 contract, store guard/correction/retrieval/
+  rollback, stream determinism + recurrence, experiment smoke).
+
 ## NOT yet implemented (planned, by milestone)
 
-- Episodic memory and continuous learning. (M6)
-- Integration of the (simulated) execution layer with the real Go execution/
-  policy services — M5's execution and outcome tracking are in-simulation only. (M6–M7)
+- Integration of the learned engines with the real Go execution/policy services —
+  M5's execution/outcome tracking and M6's store are in-simulation only. (M7)
 - Frontend. (M7)
 - Throughput/latency benchmark **results** (BENCHMARK_RESULTS.md). (M7)
-- Evaluation/ablation results for Engine 7 (episodic memory). (M6; Engine 1 as
-  of M2, Engines 2–3 as of M3, Engine 4 as of M4, Engines 5–6 as of M5.)
+- Systematic cross-engine benchmark suite + end-to-end scenario with live model
+  outputs. (M7)
 - Razorpay integration. (designed for; implemented when a milestone needs it)
 
 ## Standing honesty constraints

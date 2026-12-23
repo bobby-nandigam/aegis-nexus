@@ -1,0 +1,7 @@
+# M6 episodic-memory deps. No torch — reuses M4's symbolic investigator; memory
+# is nearest-neighbour retrieval over the M4 evidence vector.
+# Install: uv venv --python 3.12 .venv && VIRTUAL_ENV=.venv uv pip install -r requirements.txt
+numpy>=2,<3
+scipy>=1.11
+scikit-learn>=1.4
+networkx>=3
