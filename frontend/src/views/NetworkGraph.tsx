@@ -1,60 +1,58 @@
 import type { ValidationReport } from "../types";
-import { Card, Tile } from "../ui";
+import { Card, Stat, Chip } from "../ui";
 
 export function NetworkGraph({ r }: { r: ValidationReport }) {
-  const m3 = r.e2e?.engine3_cross_merchant;
-  const m2 = r.e2e?.engine2_representation;
-  if (!m3 || !m2) return <div className="view"><h1>Network Graph</h1><p className="mut-text">No scenario loaded.</p></div>;
+  const m3 = r.e2e?.engine3_cross_merchant, m2 = r.e2e?.engine2_representation;
+  if (!m3 || !m2) return <div className="page"><div className="page-h"><h1>Network Graph</h1></div>
+    <div className="banner">No scenario loaded.</div></div>;
 
-  // A simple honest schematic: `detected` coherent merchants drawn as a connected
-  // cluster, the rest of the network as unaffected nodes. Positions are cosmetic.
-  const total = m2.total_merchants;
-  const affected = m3.detected_coherent_merchants;
-  const nodes = Array.from({ length: Math.min(total, 60) }, (_, i) => i);
-  const R = 150, cx = 180, cy = 170;
+  const total = Math.min(m2.total_merchants, 60);
+  const affected = Math.min(m3.detected_coherent_merchants, total);
+  const R = 118, cx = 160, cy = 150;
+  const pos = (i: number) => {
+    const a = (2 * Math.PI * i) / total - Math.PI / 2;
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  };
+  const shared = m3.verdict.startsWith("one");
 
   return (
-    <div className="view">
-      <h1>Network Graph</h1>
-      <p className="lede">
-        Cross-merchant discovery (Engines 2–3): a signature-coherent graph that separates one shared
-        cause from a coincidental co-anomaly.
-      </p>
+    <div className="page">
+      <div className="page-h">
+        <h1>Network Graph</h1>
+        <p>Cross-merchant discovery: a signature-coherent graph that separates one shared cause
+          from a coincidental co-anomaly — on pseudonymous signals only.</p>
+      </div>
 
       <div className="split">
-        <Card title="Co-anomaly graph" subtitle="schematic — affected cluster highlighted">
-          <svg viewBox="0 0 360 340" className="graph">
-            {nodes.map((i) => {
-              const a = (2 * Math.PI * i) / Math.min(total, 60);
-              const x = cx + R * Math.cos(a), y = cy + R * Math.sin(a);
-              const hot = i < affected;
-              return <circle key={i} cx={x} cy={y} r={hot ? 7 : 4}
-                className={hot ? "node hot" : "node"} />;
-            })}
-            {/* edges within the coherent community */}
-            {nodes.slice(0, affected).map((i) =>
-              nodes.slice(0, affected).filter((j) => j > i).map((j) => {
-                const ai = (2 * Math.PI * i) / Math.min(total, 60);
-                const aj = (2 * Math.PI * j) / Math.min(total, 60);
-                return <line key={`${i}-${j}`} className="edge"
-                  x1={cx + R * Math.cos(ai)} y1={cy + R * Math.sin(ai)}
-                  x2={cx + R * Math.cos(aj)} y2={cy + R * Math.sin(aj)} />;
+        <Card title="Co-anomaly graph" sub="affected cluster highlighted">
+          <svg viewBox="0 0 320 300" className="chart" role="img" aria-label="merchant co-anomaly graph">
+            {Array.from({ length: affected }).map((_, i) =>
+              Array.from({ length: affected }).filter((_, j) => j > i).map((_, jj) => {
+                const j = i + 1 + jj; const [x1, y1] = pos(i); const [x2, y2] = pos(j);
+                return <line key={`${i}-${j}`} className="gedge" x1={x1} y1={y1} x2={x2} y2={y2} />;
               })
             )}
+            {Array.from({ length: total }).map((_, i) => {
+              const [x, y] = pos(i); const hot = i < affected;
+              return <circle key={i} cx={x} cy={y} r={hot ? 7 : 4} className={hot ? "gnode hot" : "gnode"} />;
+            })}
           </svg>
+          <div className="foot-note"><Chip tone="ser">{affected} coherent</Chip> &nbsp;
+            <Chip tone="neu">{total - affected} unaffected</Chip></div>
         </Card>
 
         <div>
-          <div className="tiles col">
-            <Tile label="Verdict" value={m3.verdict} />
-            <Tile label="Signature agreement" value={m3.signature_agreement} hint="pairwise cosine (shared ⇒ high)" />
-            <Tile label="Coherent community" value={m3.largest_community} hint="merchants" />
-            <Tile label="Jaccard vs ground truth" value={m3.jaccard_vs_truth} />
+          <div className="grid k2">
+            <Stat label="Verdict" sm value={shared ? "Shared incident" : "Coincidental"} />
+            <Stat label="Agreement" value={m3.signature_agreement} hint="pairwise cosine" />
+            <Stat label="Community" value={m3.largest_community} hint="merchants" />
+            <Stat label="Jaccard" value={m3.jaccard_vs_truth} hint="vs ground truth" />
           </div>
-          <Card title="Privacy">
-            <p className="mut-text">
-              The graph is built from pseudonymous behavioural signatures only — never routing or
-              entity identifiers. Cross-merchant signals respect tenant boundaries.
+          <Card title="Why this is one cause">
+            <p className="muted" style={{ margin: 0 }}>
+              A high signature-agreement across a coherent community indicates a single shared root
+              cause; co-timed but signature-diverse anomalies are rejected as a coincidental storm.
+              Cross-merchant signals respect tenant boundaries and carry no routing identifiers.
             </p>
           </Card>
         </div>

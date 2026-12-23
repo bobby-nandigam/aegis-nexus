@@ -6,17 +6,24 @@ import { NetworkGraph } from "./views/NetworkGraph";
 import { Decision } from "./views/Decision";
 import { Memory } from "./views/Memory";
 import { Benchmarks } from "./views/Benchmarks";
+import { IconConsole, IconSearch, IconGraph, IconBolt, IconClock, IconBars } from "./icons";
 
-const TABS = [
-  { id: "overview", label: "Network Console" },
-  { id: "investigation", label: "Investigation" },
-  { id: "graph", label: "Network Graph" },
-  { id: "decision", label: "Prediction & Decision" },
-  { id: "memory", label: "Memory" },
-  { id: "benchmarks", label: "Benchmarks" },
+const NAV = [
+  { group: "Operate", items: [
+    { id: "overview", label: "Network Console", Icon: IconConsole },
+    { id: "investigation", label: "Investigation", Icon: IconSearch },
+    { id: "graph", label: "Network Graph", Icon: IconGraph },
+  ]},
+  { group: "Act & Learn", items: [
+    { id: "decision", label: "Prediction & Decision", Icon: IconBolt },
+    { id: "memory", label: "Memory", Icon: IconClock },
+  ]},
+  { group: "Validate", items: [
+    { id: "benchmarks", label: "Benchmarks", Icon: IconBars },
+  ]},
 ] as const;
 
-type TabId = (typeof TABS)[number]["id"];
+type TabId = "overview" | "investigation" | "graph" | "decision" | "memory" | "benchmarks";
 
 export function App() {
   const [report, setReport] = useState<ValidationReport | null>(null);
@@ -26,13 +33,13 @@ export function App() {
   useEffect(() => {
     fetch("./data/validation_report.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setReport)
-      .catch((e) => setErr(String(e)));
+      .then(setReport).catch((e) => setErr(String(e)));
   }, []);
 
+  const e = report?.e2e;
   return (
-    <div className="app">
-      <aside className="side">
+    <div className="shell">
+      <header className="topbar">
         <div className="brand">
           <div className="brand-mark">◈</div>
           <div>
@@ -40,16 +47,31 @@ export function App() {
             <div className="brand-s">Payment Network Intelligence</div>
           </div>
         </div>
-        <nav>
-          {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? "nav on" : "nav"} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
-        <div className="side-foot">
-          Console renders <b>real exported engine outputs</b> (M7). No live data.
+        <div className="topbar-mid">
+          {e && (
+            <span className="inc">
+              <span className="chip ser" style={{ padding: "2px 8px" }}><span className="dot" />active incident</span>
+              <b>{e.scenario}</b>
+              <span className="muted">· seed {e.seed}</span>
+            </span>
+          )}
         </div>
+        <div className="topbar-right">
+          <span className="env">● SIMULATED DATA</span>
+        </div>
+      </header>
+
+      <aside className="side">
+        {NAV.map((g) => (
+          <div className="nav-group" key={g.group}>
+            <div className="grp-l">{g.group}</div>
+            {g.items.map(({ id, label, Icon }) => (
+              <button key={id} className={tab === id ? "nav on" : "nav"} onClick={() => setTab(id as TabId)}>
+                <Icon /> {label}
+              </button>
+            ))}
+          </div>
+        ))}
       </aside>
 
       <main className="main">
