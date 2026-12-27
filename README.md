@@ -13,14 +13,28 @@ analytics dashboard, or an LLM wrapper over payment APIs. The intelligence is
 learned and agentic; the safety, accounting, authorization and execution layers
 are deterministic — and the two are kept strictly separate.
 
-> **Status: M1 — Event infrastructure + simulator (complete).**
-> A seeded, deterministic payment simulator, a Go ingestion service
-> (normalizing, idempotent, tenant-scoped), Postgres storage, and replay — all
-> tested end-to-end (100k events verified; scales to 1M). **No machine-learning
-> code has been written yet** — that begins in M2. See
-> [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the honest,
-> continuously-updated account of what exists versus what is planned, and
-> [scripts/run_m1_demo.sh](scripts/run_m1_demo.sh) to reproduce the M1 run.
+> **Status: complete through M7 — all eight milestones (M0–M7) built, tested and evaluated.**
+> Seven AI engines (representation learning; temporal-graph cross-merchant
+> discovery; autonomous investigation; world-model forecasting; counterfactual
+> decision intelligence; episodic memory + continuous learning), a deterministic
+> Go ingestion / policy / execution core kept strictly separate from the learned
+> layer, and a React/TypeScript console that renders only real exported engine
+> outputs.
+>
+> **▶ Live console: https://aegis-nexus-console.vercel.app**
+>
+> Every core AI engine ships an *ablation test* that removes it and measures the
+> capability lost. Of six ablations, **three are statistically-clear wins**
+> (autonomous investigation, world model, decision intelligence); the other three
+> are reported exactly as measured — including where the learned component does
+> *not* beat a simpler hand-crafted baseline. No fabricated metrics. See
+> [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the authoritative
+> implemented-vs-planned ledger, [docs/experiments/](docs/experiments/) for every
+> generated result, and [SUBMISSION.md](SUBMISSION.md) for a five-minute
+> reviewer's guide.
+>
+> Reproduce any engine's run yourself from [SUBMISSION.md](SUBMISSION.md#reproduce-it);
+> the M1 event pipeline alone runs via [scripts/run_m1_demo.sh](scripts/run_m1_demo.sh).
 > Nothing here is described as implemented until it is.
 
 ## The problem
